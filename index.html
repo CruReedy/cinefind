@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CineFind</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #08080f;
+      --surface: #111119;
+      --card: #18182a;
+      --card-hover: #1e1e34;
+      --accent: #6c63ff;
+      --accent-glow: rgba(108, 99, 255, 0.25);
+      --accent2: #ff6b8a;
+      --green: #4ecb8d;
+      --text: #eeeef8;
+      --muted: #7777a0;
+      --border: rgba(255, 255, 255, 0.07);
+      --radius: 16px;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ===== SCREENS ===== */
+    #landing, #loading, #movies {
+      display: none;
+    }
+    #landing.active { display: flex; }
+    #loading.active { display: flex; }
+    #movies.active  { display: block; }
+
+    /* ===== LANDING ===== */
+    #landing {
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 2rem;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .bg-orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(80px);
+      pointer-events: none;
+    }
+    .orb1 {
+      width: 500px; height: 500px;
+      background: rgba(108, 99, 255, 0.12);
+      top: -150px; left: 50%;
+      transform: translateX(-50%);
+    }
+    .orb2 {
+      width: 300px; height: 300px;
+      background: rgba(255, 107, 138, 0.07);
+      bottom: 100px; right: 100px;
+    }
+
+    .logo {
+      font-size: 4rem;
+      font-weight: 800;
+      letter-spacing: -3px;
+      background: linear-gradient(135deg, #fff 30%, var(--accent) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 0.5rem;
+      position: relative;
+    }
+
+    .tagline {
+      color: var(--muted);
+      font-size: 1.05rem;
+      font-weight: 400;
+      margin-bottom: 2.5rem;
+      position: relative;
+    }
+
+    .search-box {
+      display: flex;
+      gap: 0.6rem;
+      width: 100%;
+      max-width: 380px;
+      position: relative;
+    }
+
+    .zip-input {
+      flex: 1;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1rem 1.25rem;
+      color: var(--text);
+      font-size: 1.1rem;
+      font-family: inherit;
+      font-weight: 500;
+      letter-spacing: 3px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .zip-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+    .zip-input::placeholder {
+      letter-spacing: 0;
+      color: var(--muted);
+      font-weight: 400;
+    }
+
+    .search-btn {
+      background: var(--accent);
+      color: white;
+      border: none;
+      border-radius: 14px;
+      padding: 1rem 1.6rem;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background 0.2s, transform 0.1s, box-shadow 0.2s;
+    }
+    .search-btn:hover {
+      background: #7b72ff;
+      box-shadow: 0 8px 28px var(--accent-glow);
+    }
+    .search-btn:active { transform: scale(0.96); }
+
+    /* ===== LOADING ===== */
+    #loading {
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      gap: 1.25rem;
+    }
+
+    .spinner {
+      width: 44px; height: 44px;
+      border: 3px solid rgba(108, 99, 255, 0.15);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .loading-text {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    /* ===== MOVIES SCREEN ===== */
+    #movies { min-height: 100vh; padding: 1.75rem 2rem 3rem; }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 2.25rem;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    .nav-logo {
+      font-size: 1.6rem;
+      font-weight: 800;
+      letter-spacing: -1.5px;
+      background: linear-gradient(135deg, #fff 30%, var(--accent) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      cursor: pointer;
+    }
+
+    .nav-right {
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+    }
+
+    .nav-zip {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.55rem 0.9rem;
+      color: var(--text);
+      font-size: 0.9rem;
+      font-family: inherit;
+      outline: none;
+      width: 130px;
+      letter-spacing: 1.5px;
+      font-weight: 500;
+    }
+    .nav-zip:focus { border-color: var(--accent); }
+    .nav-zip::placeholder { letter-spacing: 0; color: var(--muted); font-weight: 400; }
+
+    .nav-go {
+      background: var(--accent);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      padding: 0.55rem 1rem;
+      font-size: 0.875rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background 0.2s;
+    }
+    .nav-go:hover { background: #7b72ff; }
+
+    .section-label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 1.25rem;
+    }
+    .section-label span { color: var(--text); text-transform: none; letter-spacing: 0; font-size: 0.95rem; }
+
+    .movies-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .movie-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      overflow: hidden;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      transition: transform 0.22s cubic-bezier(.22,.68,0,1.2), box-shadow 0.22s ease, border-color 0.22s;
+    }
+    .movie-card:hover {
+      transform: translateY(-5px) scale(1.01);
+      box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+      border-color: rgba(108, 99, 255, 0.35);
+    }
+
+    .movie-poster {
+      width: 100%;
+      aspect-ratio: 2/3;
+      object-fit: cover;
+      display: block;
+    }
+    .movie-poster-ph {
+      width: 100%;
+      aspect-ratio: 2/3;
+      background: var(--surface);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.5rem;
+      color: var(--muted);
+    }
+
+    .movie-info {
+      padding: 0.85rem 0.9rem;
+    }
+    .movie-title {
+      font-size: 0.875rem;
+      font-weight: 600;
+      margin-bottom: 0.4rem;
+      line-height: 1.35;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .movie-meta {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.775rem;
+      color: var(--muted);
+    }
+    .rating { color: #f5c842; font-weight: 600; }
+    .bullet { opacity: 0.5; }
+
+    /* ===== OVERLAY PANEL ===== */
+    .overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.75);
+      z-index: 200;
+      backdrop-filter: blur(6px);
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .overlay.open { display: flex; animation: fadeIn 0.2s ease; }
+
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+    .panel {
+      background: var(--surface);
+      border-radius: 22px 22px 0 0;
+      width: 100%;
+      max-width: 740px;
+      max-height: 88vh;
+      overflow-y: auto;
+      padding: 1.75rem 2rem 2.5rem;
+      position: relative;
+      animation: slideUp 0.3s cubic-bezier(.32,.72,0,1);
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) transparent;
+    }
+    @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+
+    .panel-close {
+      position: sticky;
+      top: 0;
+      float: right;
+      background: var(--card);
+      border: none;
+      color: var(--muted);
+      width: 34px; height: 34px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: color 0.15s, background 0.15s;
+      flex-shrink: 0;
+      margin-bottom: -34px;
+      z-index: 10;
+    }
+    .panel-close:hover { color: var(--text); background: var(--card-hover); }
+
+    /* Panel: movie header */
+    .panel-movie-header {
+      display: flex;
+      gap: 1.25rem;
+      margin-bottom: 1.75rem;
+    }
+    .panel-poster {
+      width: 76px; height: 114px;
+      object-fit: cover;
+      border-radius: 10px;
+      flex-shrink: 0;
+    }
+    .panel-poster-ph {
+      width: 76px; height: 114px;
+      background: var(--card);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2rem;
+      flex-shrink: 0;
+    }
+    .panel-title {
+      font-size: 1.3rem;
+      font-weight: 700;
+      margin-bottom: 0.4rem;
+      line-height: 1.25;
+    }
+    .panel-overview {
+      font-size: 0.82rem;
+      color: var(--muted);
+      line-height: 1.55;
+      display: -webkit-box;
+      -webkit-line-clamp: 4;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .panel-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin-top: 0.6rem;
+    }
+    .badge {
+      background: rgba(108,99,255,0.13);
+      color: var(--accent);
+      border-radius: 6px;
+      padding: 0.2rem 0.55rem;
+      font-size: 0.72rem;
+      font-weight: 600;
+    }
+
+    /* Theater list */
+    .theaters-list { display: flex; flex-direction: column; gap: 0.85rem; }
+
+    .theater-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.1rem 1.25rem;
+      cursor: pointer;
+      transition: border-color 0.18s, background 0.18s, transform 0.18s;
+    }
+    .theater-card:hover {
+      border-color: rgba(108,99,255,0.4);
+      background: var(--card-hover);
+      transform: translateX(3px);
+    }
+
+    .theater-name {
+      font-size: 0.95rem;
+      font-weight: 600;
+      margin-bottom: 0.2rem;
+    }
+    .theater-addr {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 0.75rem;
+    }
+
+    .times-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+    .time-chip {
+      background: rgba(108,99,255,0.1);
+      color: #a89dff;
+      border: 1px solid rgba(108,99,255,0.18);
+      border-radius: 8px;
+      padding: 0.35rem 0.7rem;
+      font-size: 0.8rem;
+      font-weight: 500;
+    }
+
+    /* Theater detail */
+    .back-btn {
+      background: none;
+      border: none;
+      color: var(--accent);
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      padding: 0;
+      margin-bottom: 1.5rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      opacity: 0.85;
+      transition: opacity 0.15s;
+    }
+    .back-btn:hover { opacity: 1; }
+
+    .detail-name {
+      font-size: 1.4rem;
+      font-weight: 700;
+      margin-bottom: 0.25rem;
+    }
+    .detail-addr {
+      color: var(--muted);
+      font-size: 0.875rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .sub-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--muted);
+      margin-bottom: 0.75rem;
+    }
+
+    .amenities-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.85rem;
+      margin-bottom: 1.25rem;
+    }
+    .amenity-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem;
+    }
+    .amenity-icon { font-size: 1.35rem; margin-bottom: 0.45rem; }
+    .amenity-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--muted);
+      font-weight: 600;
+      margin-bottom: 0.2rem;
+    }
+    .amenity-val { font-size: 0.875rem; font-weight: 600; }
+    .amenity-val.yes { color: var(--green); }
+    .amenity-val.no  { color: var(--muted); }
+
+    .ticket-btn {
+      display: inline-block;
+      background: var(--accent);
+      color: white;
+      border-radius: 12px;
+      padding: 0.8rem 1.5rem;
+      font-weight: 700;
+      font-size: 0.9rem;
+      text-decoration: none;
+      margin-bottom: 1rem;
+      transition: background 0.2s, box-shadow 0.2s;
+    }
+    .ticket-btn:hover {
+      background: #7b72ff;
+      box-shadow: 0 8px 24px var(--accent-glow);
+    }
+
+    .disclaimer {
+      font-size: 0.75rem;
+      color: var(--muted);
+      background: var(--card);
+      border-radius: 10px;
+      padding: 0.75rem 1rem;
+      border: 1px solid var(--border);
+      line-height: 1.5;
+    }
+
+    /* Error */
+    .error-block {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 4rem 2rem;
+    }
+    .error-block .error-icon { font-size: 2.5rem; margin-bottom: 1rem; }
+    .error-block .error-msg { font-size: 1rem; color: var(--accent2); margin-bottom: 0.5rem; }
+    .error-block .error-hint { font-size: 0.82rem; color: var(--muted); line-height: 1.5; }
+
+    /* Responsive */
+    @media (max-width: 580px) {
+      #movies { padding: 1.25rem; }
+      .movies-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 1rem; }
+      .panel { padding: 1.5rem 1.25rem 2rem; }
+      .amenities-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Landing -->
+  <div id="landing" class="active">
+    <div class="bg-orb orb1"></div>
+    <div class="bg-orb orb2"></div>
+    <div class="logo">CineFind</div>
+    <div class="tagline">What's playing near you tonight</div>
+    <div class="search-box">
+      <input id="zipInput" class="zip-input" type="text" maxlength="5" placeholder="Enter zip code" inputmode="numeric" autocomplete="postal-code">
+      <button class="search-btn" onclick="search()">Search</button>
+    </div>
+  </div>
+
+  <!-- Loading -->
+  <div id="loading">
+    <div class="spinner"></div>
+    <div class="loading-text" id="loadingText">Finding movies near you...</div>
+  </div>
+
+  <!-- Movies -->
+  <div id="movies">
+    <div class="nav">
+      <div class="nav-logo" onclick="goHome()">CineFind</div>
+      <div class="nav-right">
+        <input id="navZip" class="nav-zip" type="text" maxlength="5" placeholder="Zip code" inputmode="numeric">
+        <button class="nav-go" onclick="search(true)">Go</button>
+      </div>
+    </div>
+    <div class="section-label" id="sectionLabel">Loading...</div>
+    <div class="movies-grid" id="moviesGrid"></div>
+  </div>
+
+  <!-- Panel overlay -->
+  <div class="overlay" id="overlay" onclick="overlayClick(event)">
+    <div class="panel">
+      <button class="panel-close" onclick="closePanel()">&#215;</button>
+      <div id="panelBody"></div>
+    </div>
+  </div>
+
+  <script>
+    const TMDB  = '672372ccc3600f1e221ce581eb06a89f';
+    const IMG   = 'https://image.tmdb.org/t/p/w500';
+
+    let movies  = [];
+    let currentZip = '';
+
+    /* ===== SCREEN UTILS ===== */
+    function show(id) {
+      ['landing','loading','movies'].forEach(s => document.getElementById(s).classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+    }
+    function goHome() { show('landing'); }
+
+    /* ===== SEARCH ===== */
+    async function search(fromNav = false) {
+      const zip = fromNav
+        ? document.getElementById('navZip').value.trim()
+        : document.getElementById('zipInput').value.trim();
+
+      if (!/^\d{5}$/.test(zip)) {
+        alert('Enter a valid 5-digit zip code.');
+        return;
+      }
+
+      currentZip = zip;
+      show('loading');
+      document.getElementById('loadingText').textContent = 'Finding movies near you...';
+
+      try {
+        const r = await fetch(`/api/movies?zip=${zip}`, { signal: AbortSignal.timeout(15000) });
+        if (!r.ok) throw new Error(`Server error: ${r.status}`);
+        const d = await r.json();
+        if (d.error) throw new Error(d.error);
+
+        const rawMovies = d.movies || [];
+        if (!rawMovies.length) {
+          renderError('No movies found near this zip code. Try another area.');
+          show('movies'); return;
+        }
+
+        document.getElementById('loadingText').textContent = 'Loading movie details...';
+        movies = await Promise.all(rawMovies.map(m => enrich(m)));
+        renderMovies(zip);
+
+      } catch (err) {
+        console.error(err);
+        renderError('Could not load movies.', err.message);
+        show('movies');
+      }
+    }
+
+    async function enrich(movie) {
+      try {
+        const r = await fetch(`https://api.themoviedb.org/3/search/movie?api_key=${TMDB}&query=${encodeURIComponent(movie.name)}&include_adult=false`);
+        const d = await r.json();
+        const t = d.results?.[0];
+        return {
+          ...movie,
+          poster:   t?.poster_path  ? IMG + t.poster_path : (movie.image || null),
+          rating:   t?.vote_average ? +t.vote_average.toFixed(1) : null,
+          overview: t?.overview     || '',
+          year:     t?.release_date ? t.release_date.slice(0,4) : '',
+        };
+      } catch {
+        return { ...movie, poster: movie.image || null };
+      }
+    }
+
+    /* ===== RENDER MOVIES ===== */
+    function renderMovies(zip) {
+      document.getElementById('navZip').value = zip;
+      document.getElementById('sectionLabel').innerHTML =
+        `<span>${movies.length} movies</span> showing near ${zip}`;
+
+      document.getElementById('moviesGrid').innerHTML = movies.map((m, i) => `
+        <div class="movie-card" onclick="openTheaters(${i})">
+          ${m.poster
+            ? `<img class="movie-poster" src="${m.poster}" alt="${m.name}" loading="lazy">`
+            : `<div class="movie-poster-ph">🎬</div>`}
+          <div class="movie-info">
+            <div class="movie-title">${m.name}</div>
+            <div class="movie-meta">
+              ${m.rating ? `<span class="rating">&#9733; ${m.rating}</span><span class="bullet">&#183;</span>` : ''}
+              <span>${m.year || 'Now Playing'}</span>
+            </div>
+          </div>
+        </div>
+      `).join('');
+
+      show('movies');
+    }
+
+    /* ===== THEATER LIST PANEL ===== */
+    async function openTheaters(idx) {
+      const m = movies[idx];
+
+      // Show panel with loading state
+      document.getElementById('panelBody').innerHTML = `
+        <div class="panel-movie-header">
+          ${m.poster ? `<img class="panel-poster" src="${m.poster}" alt="${m.name}">` : `<div class="panel-poster-ph">🎬</div>`}
+          <div>
+            <div class="panel-title">${m.name}</div>
+            ${m.rating ? `<div class="movie-meta" style="margin-bottom:0.5rem"><span class="rating">&#9733; ${m.rating}</span>${m.year ? `<span class="bullet">&#183;</span><span>${m.year}</span>` : ''}</div>` : ''}
+            ${m.overview ? `<div class="panel-overview">${m.overview}</div>` : ''}
+          </div>
+        </div>
+        <div style="text-align:center;padding:2rem;color:var(--muted);">
+          <div class="spinner" style="margin:0 auto 1rem;"></div>
+          Loading showtimes...
+        </div>
+      `;
+      document.getElementById('overlay').classList.add('open');
+
+      try {
+        const r = await fetch(`/api/showtimes?movie=${encodeURIComponent(m.name)}&zip=${currentZip}`, { signal: AbortSignal.timeout(15000) });
+        const d = await r.json();
+
+        // Parse theaters from whatever structure came back
+        const theaters = parseTheaters(d);
+        movies[idx].theaters = theaters;
+        renderTheaterList(idx, theaters);
+
+      } catch (err) {
+        document.getElementById('panelBody').innerHTML += `<div class="error-block"><div class="error-msg">Could not load showtimes for this movie.</div></div>`;
+      }
+    }
+
+    function parseTheaters(d) {
+      if (d.showtimes?.length) {
+        const theaters = [];
+        for (const block of d.showtimes) {
+          for (const theater of (block.theaters || [])) {
+            const times = [];
+            for (const showing of (theater.showing || [])) {
+              if (Array.isArray(showing.time)) times.push(...showing.time);
+              else if (showing.time) times.push(showing.time);
+            }
+            theaters.push({ ...theater, times });
+          }
+        }
+        if (theaters.length) return theaters;
+      }
+      return [];
+    }
+
+    function renderTheaterList(idx, theaters) {
+      const m = movies[idx];
+      const noTheaters = !theaters.length;
+
+      document.getElementById('panelBody').innerHTML = `
+        <div class="panel-movie-header">
+          ${m.poster ? `<img class="panel-poster" src="${m.poster}" alt="${m.name}">` : `<div class="panel-poster-ph">🎬</div>`}
+          <div>
+            <div class="panel-title">${m.name}</div>
+            ${m.rating ? `<div class="movie-meta" style="margin-bottom:0.5rem"><span class="rating">&#9733; ${m.rating}</span>${m.year ? `<span class="bullet">&#183;</span><span>${m.year}</span>` : ''}</div>` : ''}
+            ${m.overview ? `<div class="panel-overview">${m.overview}</div>` : ''}
+          </div>
+        </div>
+        ${noTheaters
+          ? `<div style="text-align:center;padding:2rem;">
+               <div style="font-size:0.95rem;color:var(--muted);margin-bottom:1rem;">Showtime details not available directly.</div>
+               <a class="ticket-btn" href="https://www.google.com/search?q=${encodeURIComponent(m.name + ' showtimes near ' + currentZip)}" target="_blank" rel="noopener">Search Google for Showtimes &#8599;</a>
+               <br><br>
+               <a class="ticket-btn" style="background:var(--card);color:var(--text);" href="https://www.fandango.com/search#q=${encodeURIComponent(m.name)}" target="_blank" rel="noopener">Find on Fandango &#8599;</a>
+             </div>`
+          : `<div class="sub-label" style="margin-bottom:0.9rem;">${theaters.length} theater${theaters.length !== 1 ? 's' : ''} nearby</div>
+             <div class="theaters-list">
+               ${theaters.map((t, ti) => `
+                 <div class="theater-card" onclick="openDetail(${idx},${ti})">
+                   <div class="theater-name">${t.name}</div>
+                   <div class="theater-addr">${t.address || ''}${t.distance ? ' &#183; ' + t.distance : ''}</div>
+                   <div class="times-wrap">
+                     ${(t.times || t.showing || []).map(s => `<span class="time-chip">${s.time || s}</span>`).join('')}
+                   </div>
+                 </div>
+               `).join('')}
+             </div>`
+        }
+      `;
+    }
+
+    /* ===== THEATER DETAIL PANEL ===== */
+    function openDetail(mi, ti) {
+      const m = movies[mi];
+      const t = m.theaters[ti];
+      const chain = chainInfo(t.name);
+
+      document.getElementById('panelBody').innerHTML = `
+        <button class="back-btn" onclick="renderTheaterList(${mi}, movies[${mi}].theaters)">&#8592; Back to theaters</button>
+        <div class="detail-name">${t.name}</div>
+        <div class="detail-addr">${t.address || ''}${t.distance ? ' &#183; ' + t.distance : ''}</div>
+
+        <div class="sub-label">Showtimes for "${m.name}"</div>
+        <div class="times-wrap" style="margin-bottom:1.75rem;">
+          ${(t.times || t.showing || []).map(s => `<span class="time-chip">${s.time || s}</span>`).join('')}
+        </div>
+
+        <div class="sub-label">Theater Details</div>
+        <div class="amenities-grid">
+          <div class="amenity-card">
+            <div class="amenity-icon">🪑</div>
+            <div class="amenity-label">Reclining Seats</div>
+            <div class="amenity-val ${chain ? 'yes' : 'no'}">${chain?.recliners || 'Check website'}</div>
+          </div>
+          <div class="amenity-card">
+            <div class="amenity-icon">🔊</div>
+            <div class="amenity-label">Sound System</div>
+            <div class="amenity-val ${chain ? 'yes' : 'no'}">${chain?.sound || 'Check website'}</div>
+          </div>
+          <div class="amenity-card">
+            <div class="amenity-icon">📽️</div>
+            <div class="amenity-label">Screen Format</div>
+            <div class="amenity-val ${chain ? 'yes' : 'no'}">${chain?.screen || 'Check website'}</div>
+          </div>
+          <div class="amenity-card">
+            <div class="amenity-icon">🍽️</div>
+            <div class="amenity-label">Dine-In</div>
+            <div class="amenity-val ${chain?.dineIn ? 'yes' : 'no'}">${chain ? (chain.dineIn ? 'Available' : 'Not available') : 'Check website'}</div>
+          </div>
+        </div>
+
+        ${t.link ? `<a class="ticket-btn" href="${t.link}" target="_blank" rel="noopener">Get Tickets &#8599;</a>` : ''}
+
+        <div class="disclaimer">
+          Amenity info is based on known chain characteristics and may vary by location.
+          Seat availability and ticket prices are live on the ticketing page.
+        </div>
+      `;
+    }
+
+    /* ===== CHAIN DATA ===== */
+    function chainInfo(name) {
+      const n = (name || '').toLowerCase();
+      if (n.includes('amc'))         return { recliners: 'Most locations', sound: 'Dolby Atmos / DTS', screen: 'Standard, IMAX, Dolby', dineIn: false };
+      if (n.includes('regal'))       return { recliners: 'Select locations', sound: 'Dolby Atmos available', screen: 'Standard, RPX, IMAX', dineIn: false };
+      if (n.includes('cinemark'))    return { recliners: 'XD locations', sound: 'Dolby / Standard', screen: 'Standard, XD', dineIn: false };
+      if (n.includes('alamo'))       return { recliners: 'Reserved seating', sound: 'Dolby Atmos', screen: 'Standard', dineIn: true };
+      if (n.includes('marcus'))      return { recliners: 'Most locations', sound: 'Dolby Atmos', screen: 'Standard, BiG D, IMAX', dineIn: false };
+      if (n.includes('harkins'))     return { recliners: 'Select locations', sound: 'Dolby Digital', screen: 'Standard, Ultiplex', dineIn: false };
+      if (n.includes('cinepolis'))   return { recliners: 'Yes, luxury recliners', sound: 'Dolby Atmos', screen: 'Standard to IMAX', dineIn: true };
+      if (n.includes('ipic'))        return { recliners: 'Yes, all seats recline', sound: 'Dolby', screen: 'Boutique screens', dineIn: true };
+      if (n.includes('fatcats'))     return { recliners: 'Yes, luxury recliners', sound: 'Dolby Digital', screen: 'Standard to large format', dineIn: true };
+      if (n.includes('majestic'))    return { recliners: 'Select locations', sound: 'Digital surround', screen: 'Standard', dineIn: false };
+      if (n.includes('america cin') || n.includes('america cinema')) return { recliners: 'No', sound: 'Standard digital', screen: 'Standard', dineIn: false };
+      if (n.includes('studio'))      return { recliners: 'Select locations', sound: 'Standard', screen: 'Standard', dineIn: false };
+      if (n.includes('landmark'))    return { recliners: 'Select locations', sound: 'Dolby Digital', screen: 'Standard', dineIn: false };
+      if (n.includes('look'))        return { recliners: 'Yes, all seats recline', sound: 'Dolby Atmos', screen: 'Standard', dineIn: true };
+      if (n.includes('evo'))         return { recliners: 'Yes', sound: 'Dolby Atmos', screen: 'Standard to large format', dineIn: false };
+      if (n.includes('galaxy'))      return { recliners: 'Yes, luxury recliners', sound: 'Dolby Atmos', screen: 'Standard to XL', dineIn: false };
+      // Generic fallback for unrecognized theaters
+      return { recliners: 'Varies by location', sound: 'Digital surround', screen: 'Standard', dineIn: false };
+    }
+
+    /* ===== PANEL UTILS ===== */
+    function closePanel() { document.getElementById('overlay').classList.remove('open'); }
+    function overlayClick(e) { if (e.target === document.getElementById('overlay')) closePanel(); }
+
+    /* ===== ERROR ===== */
+    function renderError(msg, hint = '') {
+      document.getElementById('sectionLabel').textContent = 'Nothing found';
+      document.getElementById('moviesGrid').innerHTML = `
+        <div class="error-block">
+          <div class="error-icon">🎭</div>
+          <div class="error-msg">${msg}</div>
+          ${hint ? `<div class="error-hint">${hint}</div>` : ''}
+        </div>
+      `;
+    }
+
+    /* ===== KEYBOARD ===== */
+    document.getElementById('zipInput').addEventListener('keydown', e => { if (e.key === 'Enter') search(); });
+    document.getElementById('navZip').addEventListener('keydown', e => { if (e.key === 'Enter') search(true); });
+  </script>
+</body>
+</html>
